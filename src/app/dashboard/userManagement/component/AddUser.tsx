@@ -86,11 +86,9 @@ const AddUser: React.FC<UserProps> = ({
 
     if (id in userSchema.shape) {
       const fieldKey = id as keyof typeof userSchema.shape;
-
       const singleFieldSchema = z.object({
         [fieldKey]: userSchema.shape[fieldKey],
       });
-
       const result = singleFieldSchema.safeParse({ [fieldKey]: updatedValue });
 
       if (!result.success) {
@@ -135,7 +133,6 @@ const AddUser: React.FC<UserProps> = ({
     const fetchUser = async () => {
       try {
         if (!id) return;
-
         if (!formData.pharmacyId) return;
 
         const userId = Number(id);
@@ -167,6 +164,7 @@ const AddUser: React.FC<UserProps> = ({
     };
 
     fetchUser();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, formData.pharmacyId]);
 
   const addUser = async (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -175,13 +173,6 @@ const AddUser: React.FC<UserProps> = ({
     setValidationErrors({});
 
     try {
-      //       if (action === "edit") {
-      // const { password: _password, ...rest } = formData;
-      //         userSchema.omit({ password: true }).parse(rest);
-      //       } else {
-      //         userSchema.parse(formData);
-      //     }
-
       if (action === "edit") {
         const rest: Omit<UserData, "password"> & { password?: string } = {
           ...formData,
@@ -235,6 +226,15 @@ const AddUser: React.FC<UserProps> = ({
     setFormData({ ...formData, roles });
   };
 
+  /**
+   * Styling notes:
+   * - borderColorDefault matches other inputs: '#B5B3B3'
+   * - focusColor matches previous: '#6B21A8'
+   * - control height/padding set to align with InputField appearance
+   */
+  const borderColorDefault = "#B5B3B3";
+  const focusColor = "#6B21A8";
+
   return (
     <>
       <main className="space-y-4">
@@ -277,6 +277,7 @@ const AddUser: React.FC<UserProps> = ({
               ))}
             </div>
           )}
+
           <div className="relative mt-4 grid grid-cols-2 gap-4">
             {[
               {
@@ -329,85 +330,94 @@ const AddUser: React.FC<UserProps> = ({
                 maxLength: 10,
               },
             ].map(({ id, label, type, maxLength }) => (
-              <div key={id} className="flex flex-col">
+              <div key={id} className="flex flex-col relative">
                 {id === "roles" ? (
-                  <div className="relative w-full z-50">
+                  <div className="relative w-full">
+                    {/* Label placed so it visually cuts through the border and aligns with other labels */}
                     <label
                       htmlFor={id}
-                      className={`absolute left-3 top-0 -translate-y-1/2 bg-white px-1 text-gray-500 text-xs transition-all ${
-                        selectedRoles && selectedRoles.length
-                          ? "text-purple-950"
-                          : "peer-placeholder-shown:top-1/2 peer-placeholder-shown:-translate-y-1/2"
-                      }`}
+                      style={{
+                        position: "absolute",
+                        left: 12,
+                        top: -8, // label sits above border to create cut-through
+                        background: "#ffffff",
+                        padding: "0 6px",
+                        fontSize: 12,
+                        color: "#6B7280",
+                        zIndex: 40,
+                        pointerEvents: "none",
+                      }}
                     >
                       {label} <span className="text-tertiaryRed">*</span>
                     </label>
 
-                    <Select
-                      isMulti
-                      options={roleOptions}
-                      value={selectedRoles}
-                      onChange={handleRoleChange}
-                      placeholder=" "
-                      classNamePrefix="react-select"
-                      className={`peer react-select-container mt-2 ${
-                        validationErrors.roles
-                          ? "border border-red-500 rounded-lg"
-                          : ""
-                      }`}
-                      styles={{
-                        control: (base, state) => ({
-                          ...base,
-                          height: "49px",
-                          padding: "0.375rem 0.75rem",
-                          borderRadius: "0.5rem",
-                          borderColor: state.isFocused ? "#6B21A8" : "#B5B3B3",
-                          boxShadow: state.isFocused ? "#6B21A8" : "none",
-                          backgroundColor: "transparent",
-                          "&:hover": {
-                            borderColor: "#4B0082",
-                          },
-                        }),
-                        placeholder: (base) => ({
-                          ...base,
-                          color: "#6B7280",
-                          fontSize: "0.875rem",
-                        }),
-                        input: (base) => ({
-                          ...base,
-                          color: "#000",
-                        }),
-                        singleValue: (base) => ({
-                          ...base,
-                          color: "#000",
-                        }),
-                        option: (base, state) => ({
-                          ...base,
-                          backgroundColor:
-                            state.isSelected || state.isFocused
-                              ? "#4B0082"
+                    {/* react-select container — styled to match other inputs */}
+                    <div className="mt-1">
+                      <Select
+                        inputId={id}
+                        isMulti
+                        options={roleOptions}
+                        value={selectedRoles}
+                        onChange={handleRoleChange}
+                        placeholder=""
+                        classNamePrefix="react-select"
+                        className={`react-select-container ${
+                          validationErrors.roles ? "rounded-lg" : ""
+                        }`}
+                        styles={{
+                          // control approximate to other inputs: height, border, radius, alignment
+                          control: (base, state) => ({
+                            ...base,
+                            minHeight: "48px",
+                            height: "48px",
+                            display: "flex",
+                            alignItems: "center",
+                            borderRadius: "0.5rem",
+                            borderColor: validationErrors.roles
+                              ? "#DC2626"
+                              : state.isFocused
+                              ? focusColor
+                              : borderColorDefault,
+                            boxShadow: state.isFocused
+                              ? `0 0 0 1px rgba(107,33,168,0.12)`
+                              : "none",
+                            paddingLeft: 10,
+                            paddingRight: 10,
+                            backgroundColor: "transparent",
+                            // remove default minHeight padding artifacts
+                            "&:hover": {
+                              borderColor: state.isFocused ? focusColor : borderColorDefault,
+                            },
+                          }),
+                          // hide react-select default placeholder (we use label)
+                          placeholder: (base) => ({
+                            ...base,
+                            display: "none",
+                          }),
+                          // tokens appearance similar to other small pills
+                          multiValue: (base) => ({
+                            ...base,
+                            borderRadius: 6,
+                            padding: "2px 6px",
+                          }),
+                          // menu option styles
+                          option: (base, state) => ({
+                            ...base,
+                            backgroundColor: state.isSelected
+                              ? focusColor
+                              : state.isFocused
+                              ? "#F5F3FF"
                               : "#fff",
-                          color:
-                            state.isSelected || state.isFocused
-                              ? "#fff"
-                              : "#000",
-                          cursor: "pointer",
-                          borderRadius: "0.5rem",
-                          margin: "2px",
-                          ":active": {
-                            backgroundColor: "#4B0082",
-                            color: "#fff",
-                          },
-                        }),
-                        menuPortal: (base) => ({
-                          ...base,
-                          zIndex: 9999,
-                        }),
-                      }}
-                      menuPortalTarget={
-                        typeof window !== "undefined" ? document.body : null
-                      }
-                    />
+                            color: state.isSelected ? "#fff" : "#111827",
+                            cursor: "pointer",
+                          }),
+                          menuPortal: (base) => ({ ...base, zIndex: 9999 }),
+                        }}
+                        menuPortalTarget={
+                          typeof window !== "undefined" ? document.body : null
+                        }
+                      />
+                    </div>
 
                     {validationErrors.roles && (
                       <span className="text-tertiaryRed text-sm mt-1">
@@ -477,6 +487,7 @@ const AddUser: React.FC<UserProps> = ({
             ))}
           </div>
         </div>
+
         {action === "edit" && (
           <ToggleButton isEnabled={isEnabled} setIsEnabled={setIsEnabled} />
         )}
@@ -486,9 +497,7 @@ const AddUser: React.FC<UserProps> = ({
             onClick={addUser}
             label={action === "edit" ? "Save" : id ? "Save" : "Add User"}
             value=""
-            className={`w-36 h-11 text-white ${
-              action === "edit" ? "bg-darkPurple" : "bg-darkPurple"
-            }`}
+            className={`w-36 h-11 text-white bg-darkPurple`}
           />
         </div>
       </main>
